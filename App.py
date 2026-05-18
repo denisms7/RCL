@@ -6,6 +6,7 @@ pages = {
         st.Page("pages/rcl.py", title="Receita Corrente Geral"),
         st.Page("pages/Transferencias.py", title="Transferências Correntes"),
         st.Page("pages/Tributario.py", title="Tributação"),
+        st.Page("pages/individual.py", title="Individual"),
         st.Page("pages/Previsao_Receitas.py", title="Previsão de Receitas"),
         st.Page("pages/Fontes_de_Dados_rcl.py", title="Fontes de Dados"),
     ],
