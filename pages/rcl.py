@@ -1,5 +1,7 @@
 import streamlit as st
 import plotly.express as px
+import pandas as pd
+import numpy as np
 from data.rcl.data import load_data_rcl
 from data.data_modification import modification_date
 from data.ipca.data import carregar_ipca
@@ -411,3 +413,82 @@ if not df_variacao.empty:
         hovertemplate="Ano: %{x}<br>Variação: %{y:+.3f}%<extra></extra>"
     )
     st.plotly_chart(fig_variacao, width='stretch')
+
+
+# -------------------------------------------------
+# RESUMO ESTATÍSTICO
+# -------------------------------------------------
+st.divider()
+st.subheader("📋 Resumo Estatístico")
+
+# Calcula estatísticas base
+anual_res = (
+    rcl_geral.groupby("ANO", as_index=False)["VALOR"]
+    .sum()
+    .sort_values("ANO")
+)
+anual_res["VARIACAO"] = anual_res["VALOR"].pct_change() * 100
+anual_res["STD"] = rcl_geral.groupby("ANO")["VALOR"].std().values
+
+rcl_geral_res = rcl_geral.copy()
+rcl_geral_res["MES"] = rcl_geral_res["MES_ANO"].dt.month
+sazonal_res = (
+    rcl_geral_res.groupby("MES")["VALOR"]
+    .agg(["mean", "std"])
+    .reset_index()
+    .rename(columns={"mean": "MEDIA", "std": "STD"})
+)
+sazonal_res["MES_NOME"] = sazonal_res["MES"].map(MESES)
+
+total_res    = rcl_geral["VALOR"].sum()
+media_res    = rcl_geral["VALOR"].mean()
+desvio_res   = rcl_geral["VALOR"].std()
+cv_res       = (desvio_res / media_res * 100) if media_res != 0 else 0
+mes_pico_res = rcl_geral.loc[rcl_geral["VALOR"].idxmax()]
+df_pos_res   = rcl_geral[rcl_geral["VALOR"] > 0]
+mes_min_res  = df_pos_res.loc[df_pos_res["VALOR"].idxmin()] if not df_pos_res.empty else None
+
+# Métricas gerais
+col_r1, col_r2, col_r3, col_r4 = st.columns(4)
+with col_r1:
+    st.metric("Total Acumulado", f"R$ {total_res:,.2f}")
+with col_r2:
+    st.metric("Média Mensal", f"R$ {media_res:,.2f}")
+with col_r3:
+    st.metric("Desvio Padrão Mensal", f"R$ {desvio_res:,.2f}", help=f"Coeficiente de variação: {cv_res:.1f}%")
+with col_r4:
+    st.metric("Mês de Pico", mes_pico_res["MES_ANO"].strftime("%m/%Y"), help=f"R$ {mes_pico_res['VALOR']:,.2f}")
+
+# Tabela anual
+st.markdown("**Totais e variações anuais**")
+df_tabela_anual = anual_res[["ANO", "VALOR", "VARIACAO", "STD"]].copy()
+df_tabela_anual.columns = ["Ano", "Total (R$)", "Variação (%)", "Desvio Padrão (R$)"]
+df_tabela_anual["Total (R$)"]        = df_tabela_anual["Total (R$)"].apply(lambda x: f"R$ {x:,.2f}")
+df_tabela_anual["Variação (%)"]      = df_tabela_anual["Variação (%)"].apply(lambda x: f"{x:+.1f}%" if pd.notna(x) else "—")
+df_tabela_anual["Desvio Padrão (R$)"] = df_tabela_anual["Desvio Padrão (R$)"].apply(lambda x: f"R$ {x:,.2f}" if pd.notna(x) else "—")
+st.dataframe(df_tabela_anual, hide_index=True, use_container_width=True)
+
+# Tabela sazonal
+st.markdown("**Sazonalidade — média histórica por mês**")
+df_tabela_sazonal = sazonal_res[["MES_NOME", "MEDIA", "STD"]].copy()
+df_tabela_sazonal.columns = ["Mês", "Média (R$)", "Desvio Padrão (R$)"]
+df_tabela_sazonal["Média (R$)"]        = df_tabela_sazonal["Média (R$)"].apply(lambda x: f"R$ {x:,.2f}")
+df_tabela_sazonal["Desvio Padrão (R$)"] = df_tabela_sazonal["Desvio Padrão (R$)"].apply(lambda x: f"R$ {x:,.2f}" if pd.notna(x) else "—")
+st.dataframe(df_tabela_sazonal, hide_index=True, use_container_width=True)
+
+# Expander com o texto enviado para a IA
+menor_str = (
+    f"{mes_min_res['MES_ANO'].strftime('%m/%Y')} (R$ {mes_min_res['VALOR']:,.2f})"
+    if mes_min_res is not None else "N/A"
+)
+
+linhas_anuais_txt = []
+for _, row in anual_res.iterrows():
+    var = f"  →  variação: {row['VARIACAO']:+.1f}%" if pd.notna(row["VARIACAO"]) else ""
+    std = f"  |  desvio padrão: R$ {row['STD']:,.2f}" if pd.notna(row["STD"]) else ""
+    linhas_anuais_txt.append(f"  {int(row['ANO'])}: R$ {row['VALOR']:,.2f}{var}{std}")
+
+linhas_sazonais_txt = []
+for _, row in sazonal_res.sort_values("MES").iterrows():
+    std = f"  ±  R$ {row['STD']:,.2f}" if pd.notna(row["STD"]) else ""
+    linhas_sazonais_txt.append(f"  {row['MES_NOME']}: R$ {row['MEDIA']:,.2f}{std}")
