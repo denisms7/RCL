@@ -86,7 +86,7 @@ if tipo_visualizacao == "Gráfico Mensal":
         mode="lines+markers",                        # sem texto inline
         hovertemplate="R$ %{y:,.2f}<extra></extra>", # valor apenas no hover
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
 # ---------- GRÁFICO ANUAL (barra) ----------
 elif tipo_visualizacao == "Gráfico Anual":
@@ -115,8 +115,8 @@ elif tipo_visualizacao == "Gráfico Anual":
         texttemplate=None,                           # sem texto inline nas barras
         hovertemplate="R$ %{y:,.2f}<extra></extra>", # valor apenas no hover
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
 # ---------- TABELA DE DADOS ----------
 elif tipo_visualizacao == "Tabela de Dados":
-    st.dataframe(df_filtrado, use_container_width=True)
+    st.dataframe(df_filtrado, width='stretch')
