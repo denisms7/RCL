@@ -367,3 +367,47 @@ fig_mes.update_traces(
 )
 
 st.plotly_chart(fig_mes, width='stretch')
+
+
+# -------------------------------------------------
+# VARIAÇÃO % ANUAL — mesmo filtro de meses
+# -------------------------------------------------
+df_variacao = df_mes.copy()
+
+df_variacao["VARIACAO"] = (
+    df_variacao["VALOR"]
+    .pct_change()
+    .mul(100)
+    .round(3)
+)
+
+df_variacao = df_variacao.dropna(subset=["VARIACAO"])
+
+if not df_variacao.empty:
+    df_variacao["COR"] = df_variacao["VARIACAO"].apply(
+        lambda x: "Crescimento" if x >= 0 else "Queda"
+    )
+
+    fig_variacao = px.bar(
+        df_variacao,
+        x="ANO",
+        y="VARIACAO",
+        color="COR",
+        color_discrete_map={"Crescimento": "#29b09d", "Queda": "#ff2b2b"},
+        labels={"VARIACAO": "Variação (%)", "ANO": "Ano", "COR": ""},
+    )
+    fig_variacao.add_hline(y=0, line_dash="dot", line_color="gray", line_width=1)
+    fig_variacao.update_layout(
+        title=dict(
+            text=f"Variação % Anual — {anexo_rcl}<br><sup>{label_meses.upper()}</sup>",
+        ),
+        xaxis_title="Ano",
+        xaxis=dict(tickmode="linear", dtick=1),
+        yaxis_title="Variação (%)",
+        yaxis=dict(ticksuffix="%", tickformat=".3f"),
+        hovermode="x unified",
+    )
+    fig_variacao.update_traces(
+        hovertemplate="Ano: %{x}<br>Variação: %{y:+.3f}%<extra></extra>"
+    )
+    st.plotly_chart(fig_variacao, width='stretch')
