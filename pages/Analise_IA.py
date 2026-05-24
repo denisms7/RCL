@@ -161,6 +161,25 @@ def preparar_resumo(dataframe: pd.DataFrame, nome_receita: str) -> str:
         if mes_menor is not None else "N/A"
     )
 
+    # Últimos 24 meses — detalhe mês a mês com variação MoM
+    ultimos_24 = (
+        dataframe[["MES_ANO", "VALOR"]]
+        .sort_values("MES_ANO")
+        .tail(24)
+        .copy()
+    )
+    ultimos_24["VARIACAO_MOM"] = ultimos_24["VALOR"].pct_change() * 100
+
+    linhas_24 = []
+    for _, row in ultimos_24.iterrows():
+        var = (
+            f"  →  {row['VARIACAO_MOM']:+.1f}% vs mês anterior"
+            if pd.notna(row["VARIACAO_MOM"]) else ""
+        )
+        linhas_24.append(
+            f"  {row['MES_ANO'].strftime('%m/%Y')}: R$ {row['VALOR']:,.2f}{var}"
+        )
+
     resumo = f"""
 RECEITA ANALISADA: {nome_receita}
 PERÍODO: {dataframe["ANO"].min()} a {dataframe["ANO"].max()}
@@ -175,6 +194,9 @@ TOTAIS, VARIAÇÕES E DESVIO PADRÃO ANUAIS:
 
 MÉDIA E DESVIO PADRÃO POR MÊS (sazonalidade histórica):
 {chr(10).join(linhas_sazonais)}
+
+DETALHE MENSAL — ÚLTIMOS 24 MESES (com variação mês a mês):
+{chr(10).join(linhas_24)}
 """.strip()
 
     return resumo
