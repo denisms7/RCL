@@ -8,6 +8,7 @@ pages = {
         st.Page("pages/Tributario.py", title="Tributação"),
         st.Page("pages/individual.py", title="Individual"),
         st.Page("pages/Previsao_Receitas.py", title="Previsão de Receitas"),
+        st.Page("pages/Analise_IA.py", title="Análise de IA"),
         st.Page("pages/Fontes_de_Dados_rcl.py", title="Fontes de Dados"),
     ],
     "➡️ Folha de Pagamento": [

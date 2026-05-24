@@ -56,3 +56,4 @@ urllib3==2.6.3
 watchdog==6.0.0
 xlrd==2.0.2
 openpyxl
+anthropic
