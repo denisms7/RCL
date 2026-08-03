@@ -395,6 +395,7 @@ if not df_variacao.empty:
         x="ANO",
         y="VARIACAO",
         color="COR",
+        text="VARIACAO",
         color_discrete_map={"Crescimento": "#29b09d", "Queda": "#ff2b2b"},
         labels={"VARIACAO": "Variação (%)", "ANO": "Ano", "COR": ""},
     )
@@ -412,6 +413,14 @@ if not df_variacao.empty:
     fig_variacao.update_traces(
         hovertemplate="Ano: %{x}<br>Variação: %{y:+.3f}%<extra></extra>"
     )
+
+    fig_variacao.update_traces(
+        texttemplate="%{text:+.3f}%",
+        textposition="outside",   # ou "auto"
+        cliponaxis=False,
+        hovertemplate="Ano: %{x}<br>Variação: %{y:+.3f}%<extra></extra>"
+    )
+
     st.plotly_chart(fig_variacao, width='stretch')
 
 
